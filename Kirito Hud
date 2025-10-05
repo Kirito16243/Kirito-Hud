@@ -1,0 +1,152 @@
+-- UI Library + Kirito V3 Functions Integration
+
+local library = {flags = {}, windows = {}, open = true}
+local player = game.Players.LocalPlayer
+local runService = game:GetService("RunService")
+local tweenService = game:GetService("TweenService")
+local textService = game:GetService("TextService")
+local inputService = game:GetService("UserInputService")
+
+-- Rainbow Effect (optional)
+local chromaColor
+local rainbowTime = 5
+spawn(function()
+    while wait() do
+        chromaColor = Color3.fromHSV(tick() % rainbowTime / rainbowTime, 1, 1)
+    end
+end)
+
+-- Basic create functions
+function library:Create(class, properties)
+    local inst = Instance.new(class)
+    if type(properties) == "table" then
+        for k,v in pairs(properties) do
+            inst[k] = v
+        end
+    end
+    return inst
+end
+
+-- Main Window
+local mainWindow = {}
+mainWindow.main = library:Create("Frame", {
+    Size = UDim2.new(0, 300, 0, 400),
+    Position = UDim2.new(0.1,0,0.1,0),
+    BackgroundColor3 = Color3.fromRGB(20,20,20),
+    Parent = player:WaitForChild("PlayerGui")
+})
+
+-- Window Title
+local title = library:Create("TextLabel", {
+    Size = UDim2.new(1,0,0,30),
+    BackgroundColor3 = Color3.fromRGB(15,15,15),
+    Text = "Kirito V3 - Library UI",
+    TextColor3 = Color3.fromRGB(255,255,255),
+    TextSize = 14,
+    Parent = mainWindow.main
+})
+
+-- Tab Container
+mainWindow.tabs = {}
+
+local function createTab(tabName)
+    local tab = {}
+    tab.frame = library:Create("Frame", {
+        Size = UDim2.new(1,0,1,-30),
+        Position = UDim2.new(0,0,0,30),
+        BackgroundTransparency = 1,
+        Parent = mainWindow.main
+    })
+    
+    tab.content = library:Create("UIListLayout", {Parent = tab.frame})
+    tab.label = library:Create("TextLabel", {
+        Size = UDim2.new(1,0,0,20),
+        Text = tabName,
+        TextColor3 = Color3.fromRGB(255,255,255),
+        BackgroundTransparency = 1,
+        Parent = tab.frame
+    })
+    
+    mainWindow.tabs[tabName] = tab
+    return tab
+end
+
+-- Main Tab
+local mainTab = createTab("Main")
+
+-- Function Buttons
+local function createButton(tab,text,callback)
+    local btn = library:Create("TextButton", {
+        Size = UDim2.new(1, -10, 0, 30),
+        Position = UDim2.new(0,5,0,0),
+        Text = text,
+        TextColor3 = Color3.fromRGB(255,255,255),
+        BackgroundColor3 = Color3.fromRGB(0,0,100),
+        Parent = tab.frame
+    })
+    btn.MouseButton1Click:Connect(callback)
+    return btn
+end
+
+-- Start Button
+createButton(mainTab,"Start",function()
+    game:GetService("ReplicatedStorage"):WaitForChild("rEvents"):WaitForChild("zenMasterEvent"):FireServer("convertGems", math.huge)
+end)
+
+-- Number Entry + Submit
+local numberEntry = library:Create("TextBox", {
+    Size = UDim2.new(1,-20,0,25),
+    Position = UDim2.new(0,10,0,35),
+    BackgroundColor3 = Color3.fromRGB(0,0,120),
+    Text = "Enter number",
+    TextColor3 = Color3.fromRGB(255,255,255),
+    ClearTextOnFocus = true,
+    Parent = mainTab.frame
+})
+
+createButton(mainTab,"Submit",function()
+    local num = tonumber(numberEntry.Text)
+    if num then
+        game:GetService("ReplicatedStorage"):WaitForChild("rEvents"):WaitForChild("zenMasterEvent"):FireServer("convertGems", num)
+    else
+        numberEntry.Text = "Invalid number"
+    end
+end)
+
+-- Master Elements Tab
+local masterTab = createTab("Master Elements")
+local elements = {"Shadow Charge","Electral Chaos","Blazing Entity","Shadowfire","Lightning","Masterful Wrath","Inferno","Eternity Storm","Frost"}
+
+for i,element in ipairs(elements) do
+    createButton(masterTab,"Master "..element,function()
+        game:GetService("ReplicatedStorage"):WaitForChild("rEvents"):WaitForChild("elementMasteryEvent"):FireServer(element)
+    end)
+end
+
+-- Simple Tab Switching (click labels)
+for tabName,tab in pairs(mainWindow.tabs) do
+    tab.label.MouseButton1Click:Connect(function()
+        for _,t in pairs(mainWindow.tabs) do
+            t.frame.Visible = false
+        end
+        tab.frame.Visible = true
+    end)
+end
+
+-- Default: show main tab
+for _,t in pairs(mainWindow.tabs) do t.frame.Visible = false end
+mainWindow.tabs["Main"].frame.Visible = true
+
+-- Optional: color animation
+task.spawn(function()
+    local step,value,increasing = 5,60,true
+    while true do
+        wait(0.05)
+        if increasing then value += step else value -= step end
+        if value >= 200 then increasing=false end
+        if value <= 60 then increasing=true end
+        local col = Color3.fromRGB(0,0,value)
+        mainWindow.main.BackgroundColor3 = col
+        title.BackgroundColor3 = col
+    end
+end)
